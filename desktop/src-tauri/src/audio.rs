@@ -14,7 +14,7 @@
 
 use std::sync::mpsc::{self, Sender};
 
-use plaza_audio::{Player, PlayerEvent, StreamQuality};
+use plaza_audio::{Player, PlayerEvent, SampleTap, StreamQuality};
 use serde::{Deserialize, Serialize};
 
 /// Which of the two outputs an event or command concerns.
@@ -122,8 +122,8 @@ impl Output for Player {
     }
 }
 
-/// Opens an [`Output`] on demand.
-pub type OpenOutput = Box<dyn FnMut() -> Result<Box<dyn Output>, String>>;
+/// Opens an [`Output`] for a channel on demand.
+pub type OpenOutput = Box<dyn FnMut(Channel) -> Result<Box<dyn Output>, String>>;
 
 /// A message for the audio thread.
 #[derive(Debug)]
@@ -233,7 +233,7 @@ impl Mixer {
         volume: f32,
     ) -> Result<(), String> {
         if self.slot(channel).output.is_none() {
-            let output = (self.open)()?;
+            let output = (self.open)(channel)?;
             self.slot(channel).output = Some(output);
         }
 
@@ -316,23 +316,30 @@ pub struct AudioHandle {
 }
 
 impl AudioHandle {
-    /// Start the audio thread. Events are delivered to `emit` on that thread.
+    /// Start the audio thread. Events are delivered to `emit` on that thread, and
+    /// the live stream's audio is copied into `tap` as it plays.
     ///
     /// No audio device is opened until something is played, so a machine without
     /// one still starts; the failure surfaces as an event on the first play.
     ///
     /// # Errors
     /// Fails only if the thread cannot be spawned.
-    pub fn spawn(emit: impl Fn(AudioEvent) + Send + 'static) -> std::io::Result<Self> {
+    pub fn spawn(
+        tap: SampleTap,
+        emit: impl Fn(AudioEvent) + Send + 'static,
+    ) -> std::io::Result<Self> {
         let (commands, inbox) = mpsc::channel();
         let for_mixer = commands.clone();
         std::thread::Builder::new()
             .name("plaza-desktop-audio".to_owned())
             .spawn(move || {
-                let open: OpenOutput = Box::new(|| {
-                    Player::new()
-                        .map(|player| Box::new(player) as Box<dyn Output>)
-                        .map_err(|e| e.to_string())
+                let open: OpenOutput = Box::new(move |channel| {
+                    let mut player = Player::new().map_err(|e| e.to_string())?;
+                    // Only the stream is visualized; a preview would muddy it.
+                    if channel == Channel::Live {
+                        player.set_tap(tap.clone());
+                    }
+                    Ok(Box::new(player) as Box<dyn Output>)
                 });
                 let mut mixer = Mixer::new(open, for_mixer, emit);
                 // Ends when every handle and every session callback is gone.
@@ -455,7 +462,7 @@ mod tests {
             let open: OpenOutput = {
                 let opened = Rc::clone(&opened);
                 let device_missing = Rc::clone(&device_missing);
-                Box::new(move || {
+                Box::new(move |_channel| {
                     if *device_missing.borrow() {
                         return Err("no output device".to_owned());
                     }

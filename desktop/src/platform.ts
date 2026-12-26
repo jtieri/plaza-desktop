@@ -14,6 +14,7 @@ import { useVolumeControl } from '@app/composables/player/useVolumeControl.ts';
 import { PlayerState } from '@app/types';
 import { i18n } from '@locales/_i18n.ts';
 import WinPlayerVolume from '@web/components/WinPlayerVolume.vue';
+import WinPlayerVisual from '@desktop/components/WinPlayerVisual.vue';
 import { bridgeAdapter } from '@desktop/bridge/api.ts';
 import {
   onAudioEvent,
@@ -67,8 +68,7 @@ function onLiveEvent(event: AudioEvent): void {
 
 export default definePlatform({
   features: {
-    // Needs a tap on the decoded audio, which the native player does not offer yet
-    visualizer: false,
+    visualizer: true,
     volume: true,
     hls: true,
     // Sessions are bearer tokens in the OS keyring and always persist
@@ -117,6 +117,7 @@ export default definePlatform({
   },
   install(app: App): void {
     app.component('WinPlayerVolume', WinPlayerVolume);
+    app.component('WinPlayerVisual', WinPlayerVisual);
 
     addRequestInterceptor(config => {
       config.adapter = bridgeAdapter;

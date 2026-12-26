@@ -8,6 +8,7 @@
 //! - [`session`] holds the bearer token and keeps it out of the webview.
 //! - [`audio`] plays the stream and previews, so playback does not depend on the
 //!   webview's media support.
+//! - [`spectrum`] analyses what is playing for the player's visualizer.
 
 pub mod api;
 pub mod audio;
@@ -15,15 +16,20 @@ pub mod audio;
 mod automation;
 mod commands;
 pub mod session;
+pub mod spectrum;
 
 use tauri::{Emitter, Manager};
 
 use crate::api::{ApiBridge, PLAZA_API_URL};
 use crate::audio::AudioHandle;
 use crate::session::{KeyringStore, Session};
+use crate::spectrum::{SpectrumHandle, FFT_SIZE};
 
 /// The event the UI listens to for [`audio::AudioEvent`]s.
 pub const AUDIO_EVENT: &str = "audio:state";
+
+/// The event carrying the visualizer's bar heights, one byte per bar.
+pub const SPECTRUM_EVENT: &str = "audio:spectrum";
 
 /// Build and run the application, blocking until its last window closes.
 ///
@@ -44,8 +50,17 @@ pub fn run() {
             let bridge = ApiBridge::new(base, Session::restore(KeyringStore))?;
             app.manage(bridge);
 
+            let tap = plaza_audio::SampleTap::new(FFT_SIZE);
+
             let handle = app.handle().clone();
-            let audio = AudioHandle::spawn(move |event| {
+            let spectrum = SpectrumHandle::spawn(tap.clone(), move |frame| {
+                // A dropped frame is replaced by the next one 33 ms later.
+                let _ = handle.emit(SPECTRUM_EVENT, frame);
+            })?;
+            app.manage(spectrum);
+
+            let handle = app.handle().clone();
+            let audio = AudioHandle::spawn(tap, move |event| {
                 if let Err(e) = handle.emit(AUDIO_EVENT, event) {
                     tracing::warn!("could not deliver an audio event: {e}");
                 }
@@ -62,6 +77,7 @@ pub fn run() {
             commands::audio_play_preview,
             commands::audio_stop_preview,
             commands::audio_set_volume,
+            commands::audio_set_spectrum,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start the Plaza Desktop window");

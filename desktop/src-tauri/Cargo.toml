@@ -22,6 +22,7 @@ tauri-build.workspace = true
 plaza-api.workspace = true
 plaza-audio.workspace = true
 reqwest.workspace = true
+rustfft.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tauri.workspace = true

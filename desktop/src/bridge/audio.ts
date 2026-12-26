@@ -41,3 +41,13 @@ export function setVolume(volume: number): Promise<void> {
 export function onAudioEvent(handler: (event: AudioEvent) => void): Promise<UnlistenFn> {
   return listen<AudioEvent>('audio:state', event => handler(event.payload));
 }
+
+/** Turns the visualizer's spectrum frames on or off on the native side */
+export function setSpectrumEnabled(enabled: boolean): Promise<void> {
+  return invoke('audio_set_spectrum', { enabled });
+}
+
+/** Each frame is one bar height per frequency bin, 0 to 255 */
+export function onSpectrum(handler: (bars: number[]) => void): Promise<UnlistenFn> {
+  return listen<number[]>('audio:spectrum', event => handler(event.payload));
+}

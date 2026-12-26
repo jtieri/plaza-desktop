@@ -4,6 +4,7 @@ use tauri::State;
 
 use crate::api::{ApiBridge, ApiRequest, ApiResponse, BridgeError};
 use crate::audio::{self, AudioHandle, Channel, Command, Source, StreamFormat};
+use crate::spectrum::SpectrumHandle;
 
 /// Perform a Plaza API request on the UI's behalf.
 #[tauri::command]
@@ -63,4 +64,11 @@ pub fn audio_stop_preview(audio: State<'_, AudioHandle>) {
 #[tauri::command]
 pub fn audio_set_volume(audio: State<'_, AudioHandle>, volume: f32) {
     audio.send(Command::SetVolume(volume));
+}
+
+/// Turn the visualizer's spectrum frames on or off. They cost an FFT thirty times a
+/// second, so the UI only asks for them while there is something to draw.
+#[tauri::command]
+pub fn audio_set_spectrum(spectrum: State<'_, SpectrumHandle>, enabled: bool) {
+    spectrum.set_enabled(enabled);
 }
