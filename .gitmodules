@@ -1,0 +1,3 @@
+[submodule "desktop/upstream"]
+	path = desktop/upstream
+	url = https://github.com/nightwaveplaza/plaza.git

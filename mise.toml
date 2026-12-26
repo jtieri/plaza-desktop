@@ -1,0 +1,6 @@
+# Tool versions for working on this repo. Run `mise install` once to get them.
+# Rust itself is managed by rustup; the minimum version lives in Cargo.toml.
+
+[tools]
+node = "24"   # desktop UI build (Vite, vue-tsc, Tauri CLI); ships npm
+just = "1"    # task runner for the recipes in ./justfile
