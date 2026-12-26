@@ -880,7 +880,8 @@ async fn handle_login_key(
         KeyCode::Tab => {
             state.login_focus_password = !state.login_focus_password;
         }
-        KeyCode::Char('g') | KeyCode::Char('G') => {
+        // Not a letter: every printable key has to stay typeable in the fields.
+        KeyCode::Esc => {
             // Continue as guest — audio plays, account features unavailable
             tracing::info!("Continuing as guest");
             state.is_authenticated = false;
@@ -1426,6 +1427,46 @@ mod tests {
 
         // After the longest preset it wraps back to off.
         assert_eq!(next_sleep_duration(sixty), None);
+    }
+
+    fn press(code: crossterm::event::KeyCode) -> crossterm::event::KeyEvent {
+        crossterm::event::KeyEvent::new(code, crossterm::event::KeyModifiers::NONE)
+    }
+
+    /// A client pointed at a port nothing listens on, so requests fail at once.
+    fn offline_api() -> ApiClient {
+        ApiClient::new(None).with_base_url("http://127.0.0.1:9/")
+    }
+
+    #[tokio::test]
+    async fn every_letter_can_be_typed_into_the_login_fields() {
+        use crossterm::event::KeyCode;
+
+        let mut state = AppState::new(&Config::default());
+        let mut api = offline_api();
+
+        for c in "gregG".chars() {
+            handle_login_key(press(KeyCode::Char(c)), &mut state, &mut api).await;
+        }
+        handle_login_key(press(KeyCode::Tab), &mut state, &mut api).await;
+        for c in "gq?1".chars() {
+            handle_login_key(press(KeyCode::Char(c)), &mut state, &mut api).await;
+        }
+
+        assert_eq!(state.login_username, "gregG");
+        assert_eq!(state.login_password, "gq?1");
+        assert_eq!(state.view, View::Login);
+    }
+
+    #[tokio::test]
+    async fn escape_skips_the_login_even_when_the_api_is_unreachable() {
+        let mut state = AppState::new(&Config::default());
+        let mut api = offline_api();
+
+        handle_login_key(press(crossterm::event::KeyCode::Esc), &mut state, &mut api).await;
+
+        assert_eq!(state.view, View::NowPlaying);
+        assert!(!state.is_authenticated);
     }
 
     #[test]
