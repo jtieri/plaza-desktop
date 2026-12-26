@@ -17,6 +17,7 @@ use crate::pcm::{PcmChunk, PcmError, PcmSource};
 use crate::quality::StreamQuality;
 use crate::recording::{RecordMode, Recorder, RecordingConfig};
 use crate::sources::{build_live_source, build_preview_source};
+use crate::tap::{SampleTap, Tapped};
 
 /// A callback the audio thread invokes with a human-readable message when playback
 /// fails in a way it cannot recover from. The binary adapts this to its own event
@@ -45,6 +46,14 @@ pub enum PlayerEvent {
     Failed(String),
 }
 
+/// What a playback session reports to and shares with the outside. All optional.
+#[derive(Clone, Default)]
+struct Hooks {
+    error: Option<ErrorReporter>,
+    event: Option<EventReporter>,
+    tap: Option<SampleTap>,
+}
+
 /// Whether a playback session is finite (a downloaded preview) or infinite
 /// (a live radio stream that should be reconnected on a transient end).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,8 +73,7 @@ pub struct Player {
     stream_handle: Option<OutputStreamHandle>,
     task_handle: Option<std::thread::JoinHandle<()>>,
     cmd_tx: Option<std::sync::mpsc::SyncSender<PlayerCommand>>,
-    error_report: Option<ErrorReporter>,
-    event_report: Option<EventReporter>,
+    hooks: Hooks,
     recorder: Option<Recorder>,
     volume: f32,
     is_playing: bool,
@@ -95,8 +103,7 @@ impl Player {
             stream_handle: Some(stream_handle),
             task_handle: None,
             cmd_tx: None,
-            error_report: None,
-            event_report: None,
+            hooks: Hooks::default(),
             recorder: None,
             volume: 0.8,
             is_playing: false,
@@ -149,7 +156,7 @@ impl Player {
     where
         F: Fn(String) + Send + Sync + 'static,
     {
-        self.error_report = Some(Arc::new(report));
+        self.hooks.error = Some(Arc::new(report));
     }
 
     /// Register a callback for playback state changes. It applies to sessions
@@ -160,7 +167,14 @@ impl Player {
     where
         F: Fn(PlayerEvent) + Send + Sync + 'static,
     {
-        self.event_report = Some(Arc::new(report));
+        self.hooks.event = Some(Arc::new(report));
+    }
+
+    /// Copy the audio of later sessions into `tap` as it is played, for a
+    /// visualizer to read. The tap sees samples before the volume is applied, so
+    /// what it shows does not shrink when the user turns the sound down.
+    pub fn set_tap(&mut self, tap: SampleTap) {
+        self.hooks.tap = Some(tap);
     }
 
     /// Play a live radio stream of the given quality, replacing any current
@@ -207,20 +221,12 @@ impl Player {
         // Bounded channel so Stop is delivered promptly.
         let (cmd_tx, cmd_rx) = std::sync::mpsc::sync_channel::<PlayerCommand>(8);
         self.cmd_tx = Some(cmd_tx);
-        let error_report = self.error_report.clone();
-        let event_report = self.event_report.clone();
+        let hooks = self.hooks.clone();
 
         let handle = std::thread::Builder::new()
             .name("plaza-audio".to_string())
             .spawn(move || {
-                run_audio_loop(
-                    factory,
-                    sink_for_thread,
-                    cmd_rx,
-                    mode,
-                    error_report,
-                    event_report,
-                );
+                run_audio_loop(factory, sink_for_thread, cmd_rx, mode, hooks);
             })
             .map_err(|e| Error::Output(e.to_string()))?;
 
@@ -308,12 +314,11 @@ fn run_audio_loop<F>(
     sink_arc: Arc<Mutex<Option<Sink>>>,
     cmd_rx: Receiver<PlayerCommand>,
     mode: StreamMode,
-    error_report: Option<ErrorReporter>,
-    event_report: Option<EventReporter>,
+    hooks: Hooks,
 ) where
     F: FnMut() -> std::result::Result<Box<dyn PcmSource>, PcmError>,
 {
-    audio_loop_core(factory, sink_arc, cmd_rx, mode, error_report, event_report);
+    audio_loop_core(factory, sink_arc, cmd_rx, mode, hooks);
 }
 
 /// The reconnect/playback loop, generic over the source factory so the retry
@@ -323,20 +328,19 @@ fn audio_loop_core<F>(
     sink_arc: Arc<Mutex<Option<Sink>>>,
     cmd_rx: Receiver<PlayerCommand>,
     mode: StreamMode,
-    error_report: Option<ErrorReporter>,
-    event_report: Option<EventReporter>,
+    hooks: Hooks,
 ) where
     F: FnMut() -> std::result::Result<Box<dyn PcmSource>, PcmError>,
 {
     let notify = |event: PlayerEvent| {
-        if let Some(reporter) = &event_report {
+        if let Some(reporter) = &hooks.event {
             reporter(event);
         }
     };
     let report = |msg: String| {
         tracing::error!("Audio: permanent failure: {msg}");
         notify(PlayerEvent::Failed(msg.clone()));
-        if let Some(reporter) = &error_report {
+        if let Some(reporter) = &hooks.error {
             reporter(msg);
         }
     };
@@ -353,7 +357,13 @@ fn audio_loop_core<F>(
             Ok(mut source) => {
                 tracing::info!("Audio thread: source opened");
                 backoff = INITIAL_BACKOFF;
-                match pump_source(source.as_mut(), &sink_arc, &cmd_rx, &notify) {
+                match pump_source(
+                    source.as_mut(),
+                    &sink_arc,
+                    &cmd_rx,
+                    hooks.tap.as_ref(),
+                    &notify,
+                ) {
                     Pump::Stopped => return,
                     Pump::Permanent(msg) => {
                         report(msg);
@@ -399,9 +409,10 @@ fn pump_source(
     source: &mut dyn PcmSource,
     sink_arc: &Arc<Mutex<Option<Sink>>>,
     cmd_rx: &Receiver<PlayerCommand>,
+    tap: Option<&SampleTap>,
     notify: &dyn Fn(PlayerEvent),
 ) -> Pump {
-    let mut feeder = SinkFeeder::new();
+    let mut feeder = SinkFeeder::new(tap.cloned());
     let mut audible = false;
     loop {
         if drain_commands(cmd_rx, sink_arc) {
@@ -454,14 +465,26 @@ struct SinkFeeder {
     pending: Vec<f32>,
     rate: u32,
     channels: u16,
+    tap: Option<SampleTap>,
 }
 
 impl SinkFeeder {
-    fn new() -> Self {
+    fn new(tap: Option<SampleTap>) -> Self {
         SinkFeeder {
             pending: Vec::with_capacity(16384),
             rate: 0,
             channels: 0,
+            tap,
+        }
+    }
+
+    /// Hand the pending batch to the sink, through the tap if there is one.
+    fn queue(&mut self, sink: &Sink) {
+        let batch = std::mem::take(&mut self.pending);
+        let buffer = SamplesBuffer::new(self.channels, self.rate, batch);
+        match &self.tap {
+            Some(tap) => sink.append(Tapped::new(buffer, tap.clone())),
+            None => sink.append(buffer),
         }
     }
 
@@ -499,8 +522,7 @@ impl SinkFeeder {
             match guard.as_ref() {
                 None => return Feed::SinkGone,
                 Some(sink) if sink.len() < MAX_QUEUED_BUFFERS => {
-                    let batch = std::mem::take(&mut self.pending);
-                    sink.append(SamplesBuffer::new(self.channels, self.rate, batch));
+                    self.queue(sink);
                     return Feed::Queued;
                 }
                 Some(_) => {
@@ -516,11 +538,10 @@ impl SinkFeeder {
         if self.pending.is_empty() {
             return true;
         }
-        let batch = std::mem::take(&mut self.pending);
         match sink_arc.lock() {
             Ok(guard) => match guard.as_ref() {
                 Some(sink) => {
-                    sink.append(SamplesBuffer::new(self.channels, self.rate, batch));
+                    self.queue(sink);
                     true
                 }
                 None => false,
@@ -628,6 +649,20 @@ mod tests {
         Arc::new(Mutex::new(None))
     }
 
+    fn error_hook(error: ErrorReporter) -> Hooks {
+        Hooks {
+            error: Some(error),
+            ..Hooks::default()
+        }
+    }
+
+    fn event_hook(event: EventReporter) -> Hooks {
+        Hooks {
+            event: Some(event),
+            ..Hooks::default()
+        }
+    }
+
     /// A reporter that records every reported message for later assertion.
     fn recording_reporter() -> (ErrorReporter, Arc<Mutex<Vec<String>>>) {
         let log = Arc::new(Mutex::new(Vec::new()));
@@ -647,7 +682,7 @@ mod tests {
         };
         let (tx, rx) = sync_channel::<PlayerCommand>(8);
         let handle = std::thread::spawn(move || {
-            run_audio_loop(factory, no_sink(), rx, StreamMode::Live, None, None);
+            run_audio_loop(factory, no_sink(), rx, StreamMode::Live, Hooks::default());
         });
         std::thread::sleep(Duration::from_millis(700));
         assert!(
@@ -670,7 +705,13 @@ mod tests {
         };
         let (_tx, rx) = sync_channel::<PlayerCommand>(8);
         let handle = std::thread::spawn(move || {
-            run_audio_loop(factory, no_sink(), rx, StreamMode::OneShot, None, None);
+            run_audio_loop(
+                factory,
+                no_sink(),
+                rx,
+                StreamMode::OneShot,
+                Hooks::default(),
+            );
         });
         handle.join().unwrap();
         assert_eq!(calls.load(Ordering::SeqCst), 1, "one-shot must not retry");
@@ -696,8 +737,7 @@ mod tests {
                 no_sink(),
                 rx,
                 StreamMode::Live,
-                Some(reporter),
-                None,
+                error_hook(reporter),
             );
         });
         handle.join().unwrap();
@@ -726,8 +766,7 @@ mod tests {
                 no_sink(),
                 rx,
                 StreamMode::Live,
-                Some(reporter),
-                None,
+                error_hook(reporter),
             );
         });
         handle.join().unwrap();
@@ -748,7 +787,7 @@ mod tests {
         };
         let (tx, rx) = sync_channel::<PlayerCommand>(8);
         let handle = std::thread::spawn(move || {
-            run_audio_loop(factory, no_sink(), rx, StreamMode::Live, None, None);
+            run_audio_loop(factory, no_sink(), rx, StreamMode::Live, Hooks::default());
         });
         std::thread::sleep(Duration::from_millis(700));
         assert!(
@@ -781,8 +820,7 @@ mod tests {
             no_sink(),
             rx,
             StreamMode::Live,
-            None,
-            Some(reporter),
+            event_hook(reporter),
         );
         assert_eq!(
             log.lock().unwrap().as_slice(),
@@ -805,8 +843,7 @@ mod tests {
             no_sink(),
             rx,
             StreamMode::OneShot,
-            None,
-            Some(reporter),
+            event_hook(reporter),
         );
         let events = log.lock().unwrap();
         assert_eq!(events.len(), 2);
@@ -828,8 +865,7 @@ mod tests {
                 no_sink(),
                 rx,
                 StreamMode::Live,
-                None,
-                Some(reporter),
+                event_hook(reporter),
             );
         });
         std::thread::sleep(Duration::from_millis(700));
@@ -852,7 +888,7 @@ mod tests {
             || -> std::result::Result<Box<dyn PcmSource>, PcmError> { Err(PcmError::Ended) };
         let (tx, rx) = sync_channel::<PlayerCommand>(8);
         let handle = std::thread::spawn(move || {
-            run_audio_loop(factory, no_sink(), rx, StreamMode::Live, None, None);
+            run_audio_loop(factory, no_sink(), rx, StreamMode::Live, Hooks::default());
         });
         std::thread::sleep(Duration::from_millis(50));
         let start = std::time::Instant::now();
