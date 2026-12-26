@@ -94,7 +94,8 @@ The codebase is being prepared to go public and is held to a high quality bar.
   underscore, not `/low`.
 - `/ogg` is **chained Ogg: one logical stream per song**, each carrying `OpusTags`
   (artist/album/title) in-band — this is what makes lossless recording exact.
-- REST is `api.plaza.one/v2/...`; Socket.IO is `plaza.one` path `/ws`. Both already work.
+- REST is `api.plaza.one/v2/...`; real-time is a Pusher-protocol WebSocket (Laravel Reverb)
+  at `ws.plaza.one`, public channel `status`. The old Socket.IO endpoint is legacy.
 - Plaza is **live radio**: no on-demand catalog, no full-track download API. The recorder
   is what enables an on-demand local library and real playlists.
 - HLS metadata leads the audio by the buffer depth (~8s) — tracked as open GitHub

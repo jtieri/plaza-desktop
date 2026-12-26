@@ -25,7 +25,7 @@ read the charts — all from your terminal, in full vaporwave color.
 ## Features
 
 - **Every Plaza stream format** — MP3, Opus, and adaptive HLS/AAC, all decoded in-process.
-- **Real-time updates** — a Socket.IO connection reflects song changes, listener counts, and
+- **Real-time updates** — a WebSocket connection reflects song changes, listener counts, and
   reactions live, reconnecting automatically.
 - **History, favorites, charts, news** — browse and paginate everything Plaza exposes.
 - **Account features** — log in to favorite tracks, send reactions, and view your stats.
@@ -116,7 +116,7 @@ domain — the UI and frameworks stay at the edges:
 
 ```
 crates/
-  plaza-api/     REST client, Socket.IO feed, auth/keyring, response models
+  plaza-api/     REST client, WebSocket feed, auth/keyring, response models
   plaza-audio/   the Player, a codec-agnostic PcmSource pipeline, and the
                  MP3 / Opus / HLS-AAC decoders (incl. a small MPEG-TS demuxer)
   plaza-tui/     the binary: config, application state, and the ratatui UI
