@@ -8,6 +8,8 @@
 //! - [`session`] holds the bearer token and keeps it out of the webview.
 
 pub mod api;
+#[cfg(debug_assertions)]
+mod automation;
 mod commands;
 pub mod session;
 
@@ -23,7 +25,13 @@ use crate::session::{KeyringStore, Session};
 /// error in.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+
+    #[cfg(debug_assertions)]
+    let builder =
+        builder.on_page_load(|webview, payload| automation::on_page_load(webview, payload.event()));
+
+    builder
         .setup(|app| {
             let base = reqwest::Url::parse(PLAZA_API_URL)?;
             let bridge = ApiBridge::new(base, Session::restore(KeyringStore))?;
