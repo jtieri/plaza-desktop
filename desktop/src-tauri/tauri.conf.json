@@ -44,6 +44,9 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "resources": {
+      "../upstream/LICENSE": "licenses/nightwaveplaza-plaza.LICENSE"
+    },
     "linux": {
       "deb": {
         "depends": ["libasound2", "libdbus-1-3"]
