@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "useDefineForClassFields": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+
+    "paths": {
+      "@desktop/*": ["./src/*"],
+      "@app/*": ["./upstream/src/app/*"],
+      "@ui/*": ["./upstream/src/ui/*"],
+      "@web/*": ["./upstream/src/web/*"],
+      "@locales/*": ["./upstream/src/locales/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.vue", "upstream/src/env.d.ts", "upstream/src/vite-env.d.ts", "vite.config.ts"]
+}

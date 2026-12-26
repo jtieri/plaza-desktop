@@ -1,0 +1,22 @@
+[package]
+name = "plaza-desktop"
+description = "Nightwave Plaza's Windows 98 desktop as a native app"
+version.workspace = true
+edition.workspace = true
+# Tauri needs a newer compiler than the libraries and the TUI do
+rust-version = "1.92"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+# `staticlib` and `cdylib` are what Tauri's mobile targets link; `rlib` is what the
+# desktop binary and the tests use.
+name = "plaza_desktop"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+tauri.workspace = true

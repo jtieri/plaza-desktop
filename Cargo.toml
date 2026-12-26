@@ -1,6 +1,10 @@
 [workspace]
 resolver = "2"
-members = ["crates/plaza-api", "crates/plaza-audio", "crates/plaza-tui"]
+members = ["crates/plaza-api", "crates/plaza-audio", "crates/plaza-tui", "desktop/src-tauri"]
+# The desktop app embeds the built UI and links the system webview, so it is opt-in:
+# plain `cargo build` / `cargo test` cover the libraries and the TUI, and
+# `--workspace` (or `-p plaza-desktop`) brings it in.
+default-members = ["crates/plaza-api", "crates/plaza-audio", "crates/plaza-tui"]
 
 [workspace.package]
 version = "0.1.0"
@@ -55,6 +59,12 @@ ratatui-image = { version = "10", default-features = false, features = [
     "crossterm",
 ] }
 image = "0.25"
+
+# Desktop shell. The floor is explicit because cargo's MSRV-aware resolver would
+# otherwise hold Tauri back to the last release that built on the workspace's
+# rust-version, alongside newer companion crates it no longer compiles against.
+tauri = "2.13"
+tauri-build = "2.6"
 
 # Storage / platform
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }

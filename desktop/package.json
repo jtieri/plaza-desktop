@@ -9,6 +9,9 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "typecheck": "vue-tsc --noEmit",
     "tauri": "tauri",
     "check:upstream-deps": "node scripts/check-upstream-deps.mjs"
   },
