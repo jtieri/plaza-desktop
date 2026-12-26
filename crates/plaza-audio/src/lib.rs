@@ -34,6 +34,6 @@ pub mod ts;
 
 pub use error::{Error, Result};
 pub use pcm::{PcmChunk, PcmError, PcmSource};
-pub use player::Player;
+pub use player::{Player, PlayerEvent};
 pub use quality::StreamQuality;
 pub use recording::{RecordMode, RecordingConfig};
