@@ -2,7 +2,19 @@
 //!
 //! The UI is the station's own Vue application, bundled into the binary. This crate
 //! is the native half: it owns the window and, through Tauri commands, everything the
-//! webview should not do itself.
+//! webview should not or cannot do itself.
+//!
+//! - [`api`] forwards REST calls, which the webview's origin is not allowed to make.
+//! - [`session`] holds the bearer token and keeps it out of the webview.
+
+pub mod api;
+mod commands;
+pub mod session;
+
+use tauri::Manager;
+
+use crate::api::{ApiBridge, PLAZA_API_URL};
+use crate::session::{KeyringStore, Session};
 
 /// Build and run the application, blocking until its last window closes.
 ///
@@ -12,6 +24,17 @@
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            let base = reqwest::Url::parse(PLAZA_API_URL)?;
+            let bridge = ApiBridge::new(base, Session::restore(KeyringStore))?;
+            app.manage(bridge);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::api_request,
+            commands::has_session,
+            commands::clear_session,
+        ])
         .run(tauri::generate_context!())
         .expect("failed to start the Plaza Desktop window");
 }

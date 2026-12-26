@@ -29,5 +29,5 @@
       "@locales/*": ["./upstream/src/locales/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "upstream/src/env.d.ts", "upstream/src/vite-env.d.ts", "vite.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "upstream/src/env.d.ts", "upstream/src/vite-env.d.ts", "vite.config.ts", "vitest.config.ts"]
 }

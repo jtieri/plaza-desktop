@@ -4137,8 +4137,16 @@ dependencies = [
 name = "plaza-desktop"
 version = "0.1.0"
 dependencies = [
+ "plaza-api",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
+ "thiserror 1.0.69",
+ "tokio",
+ "tracing",
+ "wiremock",
 ]
 
 [[package]]
