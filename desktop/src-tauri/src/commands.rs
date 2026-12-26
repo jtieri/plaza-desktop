@@ -1,9 +1,11 @@
 //! The commands the webview can invoke.
 
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use crate::api::{ApiBridge, ApiRequest, ApiResponse, BridgeError};
 use crate::audio::{self, AudioHandle, Channel, Command, Source, StreamFormat};
+use crate::links;
+use crate::media::{self, NowPlaying};
 use crate::spectrum::SpectrumHandle;
 
 /// Perform a Plaza API request on the UI's behalf.
@@ -71,4 +73,16 @@ pub fn audio_set_volume(audio: State<'_, AudioHandle>, volume: f32) {
 #[tauri::command]
 pub fn audio_set_spectrum(spectrum: State<'_, SpectrumHandle>, enabled: bool) {
     spectrum.set_enabled(enabled);
+}
+
+/// Tell the system's media controls what is playing.
+#[tauri::command]
+pub fn media_update(app: AppHandle, now_playing: NowPlaying) {
+    media::update(&app, now_playing);
+}
+
+/// Open a web or mail link with the system's handler for it.
+#[tauri::command]
+pub fn open_external(url: String) -> Result<(), String> {
+    links::open_external(&url)
 }

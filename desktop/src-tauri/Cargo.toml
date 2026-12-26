@@ -19,12 +19,14 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build.workspace = true
 
 [dependencies]
+open.workspace = true
 plaza-api.workspace = true
 plaza-audio.workspace = true
 reqwest.workspace = true
 rustfft.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+souvlaki.workspace = true
 tauri.workspace = true
 thiserror.workspace = true
 tokio.workspace = true

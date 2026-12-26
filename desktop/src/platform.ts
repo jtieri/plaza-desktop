@@ -26,6 +26,8 @@ import {
   type AudioEvent,
   type PlaybackState,
 } from '@desktop/bridge/audio.ts';
+import { installExternalLinks } from '@desktop/bridge/links.ts';
+import { onMediaCommand, updateNowPlaying, type MediaCommand } from '@desktop/bridge/media.ts';
 import { installPreviewAudio } from '@desktop/bridge/previewAudio.ts';
 import { clearSession, hasSession } from '@desktop/bridge/session.ts';
 
@@ -66,6 +68,31 @@ function onLiveEvent(event: AudioEvent): void {
   }
 }
 
+function play(): void {
+  state.value = PlayerState.LOADING;
+  sleepTime.value = 0;
+  playStream(useHls.value ? 'hls' : 'mp3', lowQuality.value).catch((e: unknown) => {
+    state.value = PlayerState.IDLE;
+    reportFailure(String(e));
+  });
+}
+
+function stop(): void {
+  state.value = PlayerState.IDLE;
+  sleepTime.value = 0;
+  stopStream().catch(() => {});
+}
+
+function onMediaKey(command: MediaCommand): void {
+  const idle = state.value === PlayerState.IDLE;
+  // Headsets and playerctl may send play while the stream is already active
+  if (idle && command !== 'stop') {
+    play();
+  } else if (!idle && command !== 'play') {
+    stop();
+  }
+}
+
 export default definePlatform({
   features: {
     visualizer: true,
@@ -77,21 +104,7 @@ export default definePlatform({
     windowResize: true,
   },
   hostVersion,
-  audio: {
-    play(): void {
-      state.value = PlayerState.LOADING;
-      sleepTime.value = 0;
-      playStream(useHls.value ? 'hls' : 'mp3', lowQuality.value).catch((e: unknown) => {
-        state.value = PlayerState.IDLE;
-        reportFailure(String(e));
-      });
-    },
-    stop(): void {
-      state.value = PlayerState.IDLE;
-      sleepTime.value = 0;
-      stopStream().catch(() => {});
-    },
-  },
+  audio: { play, stop },
   auth: {
     // The native bridge keeps the issued token and returns the response without it
     login: form => authApi.token(form),
@@ -144,18 +157,28 @@ export default definePlatform({
       { immediate: true },
     );
 
-    // The website puts the current song in the tab title while it plays
+    installExternalLinks();
+    onMediaCommand(onMediaKey).catch(() => {});
+
     const { song } = useNowPlayingStatus();
     watch(
       [state, () => song.id],
       () => {
-        const title =
-          state.value === PlayerState.PLAYING && song.id
-            ? `${song.artist} - ${song.title}`
-            : APP_TITLE;
+        const playing = state.value === PlayerState.PLAYING;
+
+        // The website puts the current song in the tab title while it plays
         getCurrentWindow()
-          .setTitle(title)
+          .setTitle(playing && song.id ? `${song.artist} - ${song.title}` : APP_TITLE)
           .catch(() => {});
+
+        updateNowPlaying({
+          title: song.title,
+          artist: song.artist,
+          album: song.album,
+          artwork: song.artwork_sm_src,
+          length: song.length,
+          playing,
+        }).catch(() => {});
       },
       { immediate: true },
     );
