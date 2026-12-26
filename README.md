@@ -40,8 +40,9 @@ read the charts — all from your terminal, in full vaporwave color.
 - A Rust toolchain, 1.85 or newer ([rustup.rs](https://rustup.rs)).
 - A C compiler and **CMake** — the Opus decoder builds libopus from source, so released
   binaries need no system audio library at runtime.
-- **Linux only:** ALSA development headers (`libasound2-dev` on Debian/Ubuntu,
-  `alsa-lib` on Arch) for audio output.
+- **Linux only:** ALSA development headers for audio output and D-Bus development
+  headers for the Secret Service keyring (`libasound2-dev libdbus-1-dev pkg-config` on
+  Debian/Ubuntu, `alsa-lib dbus pkgconf` on Arch).
 
 ### From source
 
