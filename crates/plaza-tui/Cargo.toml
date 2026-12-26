@@ -21,7 +21,6 @@ plaza-api.workspace = true
 plaza-audio.workspace = true
 
 tokio.workspace = true
-tokio-stream.workspace = true
 futures-util.workspace = true
 
 ratatui.workspace = true

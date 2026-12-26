@@ -49,7 +49,12 @@ flacenc = "0.5"
 # TUI
 ratatui = "0.30"
 crossterm = { version = "0.29", features = ["event-stream"] }
-ratatui-image = "10"
+# Default features minus `chafa-dyn`, which needs a system libchafa; the built-in
+# half-block renderer is the fallback when no image protocol is available.
+ratatui-image = { version = "10", default-features = false, features = [
+    "image-defaults",
+    "crossterm",
+] }
 image = "0.25"
 
 # Storage / platform
