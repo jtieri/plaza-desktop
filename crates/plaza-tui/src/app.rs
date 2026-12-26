@@ -270,7 +270,7 @@ pub async fn run(config: Config, mut api: ApiClient) -> anyhow::Result<()> {
     let (dummy_tx, _) = tokio::sync::broadcast::channel::<SocketEvent>(1);
     let socket_rx = match &socket {
         Some(s) => {
-            tracing::info!("Socket.io client connected");
+            tracing::info!("Real-time client started");
             s.subscribe()
         }
         None => {

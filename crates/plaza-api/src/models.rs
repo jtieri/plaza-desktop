@@ -1,4 +1,4 @@
-//! Response and request types for the Plaza REST and Socket.IO APIs.
+//! Response and request types for the Plaza REST and real-time APIs.
 //!
 //! These mirror the JSON shapes the backend returns. Fields the server may omit
 //! are `#[serde(default)]` so partial payloads still deserialize.

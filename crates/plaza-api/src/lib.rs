@@ -4,7 +4,7 @@
 //!
 //! - [`ApiClient`] — the REST API ([`api.plaza.one`](https://api.plaza.one)): now
 //!   playing, history, favourites, ratings, news, reactions, and the user profile.
-//! - [`SocketClient`] — the real-time Socket.IO feed of status, listener, and
+//! - [`SocketClient`] — the real-time WebSocket feed of status, listener, and
 //!   reaction updates, with automatic reconnection.
 //! - [`auth`] — login and bearer-token persistence (system keyring, with a file
 //!   fallback).
