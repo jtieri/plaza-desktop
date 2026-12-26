@@ -5,9 +5,20 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
+  # The desktop app has its own job below. Leaving it out here keeps these jobs
+  # free of Node and the webview toolchain.
+  CORE: --workspace --exclude plaza-desktop
 
 jobs:
   lint:
@@ -27,9 +38,9 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all --check
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+        run: cargo clippy $CORE --all-targets --all-features -- -D warnings
       - name: Docs
-        run: cargo doc --workspace --no-deps
+        run: cargo doc $CORE --no-deps
         env:
           RUSTDOCFLAGS: -D warnings
 
@@ -48,4 +59,58 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libdbus-1-dev pkg-config
       - name: Test
-        run: cargo test --workspace
+        run: cargo test $CORE
+        shell: bash
+
+  desktop:
+    name: desktop (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      # The UI is compiled from the station's web client, which is a submodule.
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      # On top of what the other jobs need, Tauri links WebKitGTK and its friends.
+      # macOS and Windows ship their webviews with the system.
+      - name: Install system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libdbus-1-dev pkg-config \
+            libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev
+      - name: Install UI dependencies
+        working-directory: desktop
+        run: npm ci --ignore-scripts
+      - name: Check the dependency list against upstream
+        working-directory: desktop
+        run: npm run check:upstream-deps
+      - name: Test the UI
+        working-directory: desktop
+        run: npm test
+      # Type-checks, then bundles. The Rust side embeds the bundle, so this has to
+      # come before anything that compiles it.
+      - name: Build the UI
+        working-directory: desktop
+        run: npm run build
+      - name: Clippy
+        run: cargo clippy -p plaza-desktop --all-targets --all-features -- -D warnings
+      - name: Test
+        run: cargo test -p plaza-desktop
+      - name: Docs
+        if: runner.os == 'Linux'
+        run: cargo doc -p plaza-desktop --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings

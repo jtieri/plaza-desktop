@@ -23,6 +23,7 @@ pub mod session;
 pub mod spectrum;
 
 use tauri::{Emitter, Manager};
+use tracing_subscriber::EnvFilter;
 
 use crate::api::{ApiBridge, PLAZA_API_URL};
 use crate::audio::AudioHandle;
@@ -35,6 +36,21 @@ pub const AUDIO_EVENT: &str = "audio:state";
 /// The event carrying the visualizer's bar heights, one byte per bar.
 pub const SPECTRUM_EVENT: &str = "audio:spectrum";
 
+/// What gets logged unless `RUST_LOG` says otherwise: this project's crates at
+/// `info`, everything else only when something is wrong.
+const DEFAULT_LOG_FILTER: &str = "warn,plaza_desktop=info,plaza_audio=info,plaza_api=info";
+
+/// Log to stderr. A second call, or another subscriber already being installed,
+/// is harmless.
+fn init_logging() {
+    let filter =
+        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(DEFAULT_LOG_FILTER));
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_writer(std::io::stderr)
+        .try_init();
+}
+
 /// Build and run the application, blocking until its last window closes.
 ///
 /// # Panics
@@ -42,6 +58,8 @@ pub const SPECTRUM_EVENT: &str = "audio:spectrum";
 /// error in.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    init_logging();
+
     let builder = tauri::Builder::default();
 
     #[cfg(debug_assertions)]
