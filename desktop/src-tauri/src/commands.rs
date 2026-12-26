@@ -3,6 +3,7 @@
 use tauri::State;
 
 use crate::api::{ApiBridge, ApiRequest, ApiResponse, BridgeError};
+use crate::audio::{self, AudioHandle, Channel, Command, Source, StreamFormat};
 
 /// Perform a Plaza API request on the UI's behalf.
 #[tauri::command]
@@ -24,4 +25,42 @@ pub fn has_session(bridge: State<'_, ApiBridge>) -> bool {
 pub async fn clear_session(bridge: State<'_, ApiBridge>) -> Result<(), BridgeError> {
     bridge.session().sign_out().await;
     Ok(())
+}
+
+/// Start the radio stream in the format and quality chosen in Settings.
+#[tauri::command]
+pub fn audio_play(audio: State<'_, AudioHandle>, format: StreamFormat, low_quality: bool) {
+    audio.send(Command::Play {
+        channel: Channel::Live,
+        source: Source::Live(audio::stream_quality(format, low_quality)),
+    });
+}
+
+/// Stop the radio stream.
+#[tauri::command]
+pub fn audio_stop(audio: State<'_, AudioHandle>) {
+    audio.send(Command::Stop(Channel::Live));
+}
+
+/// Play a song preview. Only clips on Plaza's media host are accepted.
+#[tauri::command]
+pub fn audio_play_preview(audio: State<'_, AudioHandle>, url: String) -> Result<(), String> {
+    audio::validate_preview_url(&url)?;
+    audio.send(Command::Play {
+        channel: Channel::Preview,
+        source: Source::Preview(url),
+    });
+    Ok(())
+}
+
+/// Stop the song preview.
+#[tauri::command]
+pub fn audio_stop_preview(audio: State<'_, AudioHandle>) {
+    audio.send(Command::Stop(Channel::Preview));
+}
+
+/// Set the volume of both the stream and previews, from `0.0` to `1.0`.
+#[tauri::command]
+pub fn audio_set_volume(audio: State<'_, AudioHandle>, volume: f32) {
+    audio.send(Command::SetVolume(volume));
 }

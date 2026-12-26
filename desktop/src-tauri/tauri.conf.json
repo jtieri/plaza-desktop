@@ -26,7 +26,7 @@
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob: https://media.plaza.one",
         "font-src": "'self' data:",
-        "media-src": "'self' https://media.plaza.one https://radio.plaza.one",
+        "media-src": "'none'",
         "worker-src": "'self' blob:",
         "connect-src": "'self' ipc: http://ipc.localhost https://api.plaza.one wss://ws.plaza.one"
       }

@@ -4138,6 +4138,7 @@ name = "plaza-desktop"
 version = "0.1.0"
 dependencies = [
  "plaza-api",
+ "plaza-audio",
  "reqwest 0.12.28",
  "serde",
  "serde_json",

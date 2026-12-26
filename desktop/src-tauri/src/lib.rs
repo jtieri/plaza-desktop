@@ -6,17 +6,24 @@
 //!
 //! - [`api`] forwards REST calls, which the webview's origin is not allowed to make.
 //! - [`session`] holds the bearer token and keeps it out of the webview.
+//! - [`audio`] plays the stream and previews, so playback does not depend on the
+//!   webview's media support.
 
 pub mod api;
+pub mod audio;
 #[cfg(debug_assertions)]
 mod automation;
 mod commands;
 pub mod session;
 
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 use crate::api::{ApiBridge, PLAZA_API_URL};
+use crate::audio::AudioHandle;
 use crate::session::{KeyringStore, Session};
+
+/// The event the UI listens to for [`audio::AudioEvent`]s.
+pub const AUDIO_EVENT: &str = "audio:state";
 
 /// Build and run the application, blocking until its last window closes.
 ///
@@ -36,12 +43,25 @@ pub fn run() {
             let base = reqwest::Url::parse(PLAZA_API_URL)?;
             let bridge = ApiBridge::new(base, Session::restore(KeyringStore))?;
             app.manage(bridge);
+
+            let handle = app.handle().clone();
+            let audio = AudioHandle::spawn(move |event| {
+                if let Err(e) = handle.emit(AUDIO_EVENT, event) {
+                    tracing::warn!("could not deliver an audio event: {e}");
+                }
+            })?;
+            app.manage(audio);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::api_request,
             commands::has_session,
             commands::clear_session,
+            commands::audio_play,
+            commands::audio_stop,
+            commands::audio_play_preview,
+            commands::audio_stop_preview,
+            commands::audio_set_volume,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start the Plaza Desktop window");
