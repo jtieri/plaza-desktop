@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#170d33"/>
+      <stop offset="0.55" stop-color="#5a2a8a"/>
+      <stop offset="1" stop-color="#ff6ac1"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff385"/>
+      <stop offset="0.55" stop-color="#ffb35c"/>
+      <stop offset="1" stop-color="#ff4f9a"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1259"/>
+      <stop offset="1" stop-color="#0d0621"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <rect x="48" y="48" width="928" height="928" rx="208"/>
+    </clipPath>
+    <!-- The bands across the lower half of the sun, widening towards the horizon -->
+    <mask id="bands">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <rect x="0" y="452" width="1024" height="12" fill="#000"/>
+      <rect x="0" y="500" width="1024" height="20" fill="#000"/>
+      <rect x="0" y="552" width="1024" height="28" fill="#000"/>
+      <rect x="0" y="608" width="1024" height="36" fill="#000"/>
+    </mask>
+  </defs>
+
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="664" fill="url(#sky)"/>
+    <circle cx="512" cy="420" r="252" fill="url(#sun)" mask="url(#bands)"/>
+
+    <rect y="664" width="1024" height="360" fill="url(#ground)"/>
+    <g stroke="#3df2ff" stroke-width="6" stroke-linecap="round" opacity="0.9" fill="none">
+      <path d="M512 664 L512 1024 M512 664 L362 1024 M512 664 L662 1024 M512 664 L190 1024 M512 664 L834 1024 M512 664 L-40 1024 M512 664 L1064 1024 M512 664 L-420 1024 M512 664 L1444 1024"/>
+      <path d="M0 690 H1024 M0 728 H1024 M0 782 H1024 M0 858 H1024 M0 964 H1024"/>
+    </g>
+    <rect y="660" width="1024" height="8" fill="#ff9be0"/>
+  </g>
+</svg>
