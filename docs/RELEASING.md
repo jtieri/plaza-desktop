@@ -18,7 +18,7 @@ a **draft** on GitHub that nobody else can see until it is published.
    ```
 
 5. Wait for the workflow. It takes about twenty minutes, most of it the Intel macOS build.
-6. Open the draft under [Releases](https://github.com/jtieri/plaza-tui/releases), read the
+6. Open the draft under [Releases](https://github.com/jtieri/plaza-desktop/releases), read the
    generated notes, tidy them, and publish.
 
 A tag with a hyphen in it, such as `v0.2.0-rc.1`, becomes a pre-release. That is the way to
@@ -32,7 +32,7 @@ try the whole process without announcing anything.
   - Plaza Desktop as `.deb`, `.rpm` and `.AppImage`, `.dmg`, or `.msi` and `-setup.exe`
 - `SHA256SUMS` over all of it.
 - A build provenance attestation for every file, which is what
-  `gh attestation verify <file> --repo jtieri/plaza-tui` checks.
+  `gh attestation verify <file> --repo jtieri/plaza-desktop` checks.
 
 The release notes are GitHub's generated list of merged pull requests under the fixed header
 in [`.github/release-notes.md`](../.github/release-notes.md). Pull request titles end up in

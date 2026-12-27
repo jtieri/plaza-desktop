@@ -16,8 +16,8 @@ You need Rust 1.85 or newer. On Linux you also need the ALSA and D-Bus headers
 (`libasound2-dev libdbus-1-dev` on Debian and Ubuntu, `alsa-lib dbus` on Arch).
 
 ```bash
-git clone --recurse-submodules https://github.com/jtieri/plaza-tui
-cd plaza-tui
+git clone --recurse-submodules https://github.com/jtieri/plaza-desktop
+cd plaza-desktop
 just run
 ```
 

@@ -1,6 +1,6 @@
 [package]
 name = "plaza-audio"
-description = "Streaming audio engine for Plaza TUI: MP3, Opus, and HLS/AAC playback"
+description = "Streaming audio engine for the Nightwave Plaza clients: MP3, Opus, and HLS/AAC playback"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

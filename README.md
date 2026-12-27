@@ -6,8 +6,8 @@
 
 プラザ · 24/7 vaporwave radio · unofficial clients
 
-[![CI](https://github.com/jtieri/plaza-tui/actions/workflows/ci.yml/badge.svg)](https://github.com/jtieri/plaza-tui/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/jtieri/plaza-tui?include_prereleases&label=release&color=ff6ac1)](https://github.com/jtieri/plaza-tui/releases)
+[![CI](https://github.com/jtieri/plaza-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/jtieri/plaza-desktop/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jtieri/plaza-desktop?include_prereleases&label=release&color=ff6ac1)](https://github.com/jtieri/plaza-desktop/releases)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-3df2ff)](#license)
 
 <img src="docs/screenshots/desktop.webp" alt="Plaza Desktop: the Windows 98 style player, play history and a song's details over an animated background" width="860">
@@ -41,7 +41,7 @@ songs. Sign in to one and the other is signed in too.
 ## Install
 
 Installers and binaries for Linux, macOS and Windows are attached to each
-[release](https://github.com/jtieri/plaza-tui/releases).
+[release](https://github.com/jtieri/plaza-desktop/releases).
 
 | | Linux | macOS | Windows |
 | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ Every release file is built by this repository's
 With the [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify plaza-desktop-*.AppImage --repo jtieri/plaza-tui
+gh attestation verify plaza-desktop-*.AppImage --repo jtieri/plaza-desktop
 ```
 
 Each release also has a `SHA256SUMS` file:
@@ -188,8 +188,8 @@ on Debian/Ubuntu, `alsa-lib dbus pkgconf` on Arch.
 Rust 1.85 or newer.
 
 ```bash
-git clone https://github.com/jtieri/plaza-tui
-cd plaza-tui
+git clone https://github.com/jtieri/plaza-desktop
+cd plaza-desktop
 cargo install --path crates/plaza-tui
 ```
 
@@ -199,8 +199,8 @@ Rust 1.92 or newer, Node 24, and on Linux WebKitGTK (`libwebkit2gtk-4.1-dev libr
 libxdo-dev` on Debian/Ubuntu, `webkit2gtk-4.1 librsvg xdotool` on Arch).
 
 ```bash
-git clone --recurse-submodules https://github.com/jtieri/plaza-tui
-cd plaza-tui
+git clone --recurse-submodules https://github.com/jtieri/plaza-desktop
+cd plaza-desktop
 just desktop-setup
 just desktop-build      # binary and installers under target/release
 ```
