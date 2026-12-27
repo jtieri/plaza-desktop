@@ -243,6 +243,9 @@ just desktop-ci    # the same gate for the desktop app and its UI
 
 Cutting a release is described in [docs/RELEASING.md](docs/RELEASING.md).
 
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the checks and the
+commit style, and [SECURITY.md](SECURITY.md) how to report a vulnerability.
+
 ## Acknowledgements
 
 - [Nightwave Plaza](https://plaza.one/) for the station, and for publishing its
