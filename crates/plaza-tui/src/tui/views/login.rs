@@ -93,10 +93,7 @@ pub fn render(frame: &mut Frame, area: ratatui::layout::Rect, state: &AppState) 
     let hint = if let Some(err) = &state.login_error {
         Span::styled(err.as_str(), Style::default().fg(Theme::RED))
     } else {
-        Span::styled(
-            "[Tab] Switch field  [Enter] Login  [g] Guest Mode",
-            Theme::dim(),
-        )
+        Span::styled("[Tab] Switch  [Enter] Log in  [Esc] Guest", Theme::dim())
     };
     let hint_para = Paragraph::new(hint).alignment(Alignment::Center);
     frame.render_widget(hint_para, form_chunks[2]);

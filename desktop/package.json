@@ -1,0 +1,45 @@
+{
+  "name": "plaza-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nightwave Plaza's Windows 98 desktop as a native app",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "tauri": "tauri",
+    "check:upstream-deps": "node scripts/check-upstream-deps.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "altcha": "^3.8.0",
+    "axios": "^1.22.0",
+    "country-flag-icons": "^1.6.4",
+    "hls.js": "^1.7.5",
+    "laravel-echo": "^2.6.3",
+    "nouislider": "^15.8.1",
+    "pusher-js": "^8.6.0",
+    "simplebar-vue": "^2.4.2",
+    "vue": "^3.5.47",
+    "vue-i18n": "^11.4.27",
+    "vue-router": "^5.6.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^26.6.11",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vueuse/core": "^15.1.0",
+    "happy-dom": "^21.0.4",
+    "sass": "^1.109.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  }
+}
