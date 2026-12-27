@@ -1,0 +1,67 @@
+name: Bug report
+description: Something is broken or behaves differently from what the docs say.
+labels: [bug]
+body:
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      options:
+        - plaza-tui (terminal)
+        - Plaza Desktop
+        - Both, or a library crate
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start the app with ...
+        2. Press ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release you installed, or the commit if you built from source.
+      placeholder: v0.1.0, or a commit hash
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: Include the terminal emulator for the terminal app, and the desktop environment on Linux.
+      placeholder: Arch Linux aarch64, Hyprland, foot
+    validations:
+      required: true
+  - type: dropdown
+    id: stream
+    attributes:
+      label: Stream format, if it is about playback
+      options:
+        - Not about playback
+        - HLS (the default)
+        - Opus
+        - MP3
+        - I don't know
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: >
+        Paste what is relevant, after checking it for anything private. The terminal app
+        logs to a file (`plaza-tui --log-level debug`, then see the README for where it
+        is written). The desktop app logs to stderr, so start it from a terminal with
+        `RUST_LOG=debug`.
+      render: text
